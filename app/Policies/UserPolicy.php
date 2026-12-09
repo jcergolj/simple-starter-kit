@@ -10,7 +10,8 @@ class UserPolicy
 {
     public function update(User $actor, User $user): bool
     {
-        return $this->canManage($actor, $user);
+        return $this->canManage($actor, $user)
+            || ($actor->isSuperadmin() && ! $user->isSuperadmin());
     }
 
     public function delete(User $actor, User $user): bool

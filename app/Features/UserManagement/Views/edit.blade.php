@@ -33,10 +33,28 @@
                 <x-form.error for="email" />
             </div>
 
+            <div>
+                <x-form.label for="role">{{ __('Role') }}</x-form.label>
+                <x-form.select id="role" name="role" :data-error="$errors->has('role')" class="mt-2" required>
+                    @foreach ($roles as $role)
+                        <option value="{{ $role->value }}" @selected(old('role', $user->role->value) === $role->value)>
+                            {{ $role->trans() }}
+                        </option>
+                    @endforeach
+                </x-form.select>
+                <x-form.error for="role" />
+            </div>
+
             <div class="flex items-center gap-4">
                 <x-form.button.primary type="submit">{{ __('Save') }}</x-form.button.primary>
                 <a href="{{ route('users.index') }}" class="btn btn-cancel">{{ __('Cancel') }}</a>
             </div>
+        </form>
+
+        <form method="POST" action="{{ route('users.password-reset-links.store', $user) }}" class="mt-6">
+            @csrf
+            <button type="submit" class="btn btn-secondary">{{ __('Send password reset link') }}</button>
+            <x-form.error for="password_reset" />
         </form>
     </section>
 </x-layouts.app>

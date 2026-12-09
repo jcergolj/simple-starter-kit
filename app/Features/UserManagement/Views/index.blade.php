@@ -10,6 +10,7 @@
                         <tr>
                             <th>{{ __('Name') }}</th>
                             <th>{{ __('Email') }}</th>
+                            <th>{{ __('Role') }}</th>
                             <th>{{ __('Status') }}</th>
                             <th></th>
                         </tr>
@@ -19,6 +20,7 @@
                             <tr>
                                 <td class="text-sm">{{ $user->name }}</td>
                                 <td class="text-sm">{{ $user->email }}</td>
+                                <td class="text-sm">{{ $user->role->trans() }}</td>
                                 <td class="text-sm">
                                     @if ($user->isBlocked())
                                         <span class="badge badge-error">{{ __('Blocked') }}</span>
@@ -28,33 +30,39 @@
                                 </td>
                                 <td class="text-right">
                                     <div class="flex items-center justify-end gap-2">
-                                        <a
-                                            href="{{ route('users.edit', $user) }}"
-                                            class="btn btn-sm btn-edit"
-                                        >{{ __('Edit') }}</a>
-
-                                        @if ($user->isBlocked())
+                                        @can('update', $user)
                                             <a
-                                                href="{{ route('blocked-users.destroy', $user) }}"
-                                                class="btn btn-secondary btn-sm"
+                                                href="{{ route('users.edit', $user) }}"
+                                                class="btn btn-sm btn-edit"
+                                            >{{ __('Edit') }}</a>
+                                        @endcan
+
+                                        @can('block', $user)
+                                            @if ($user->isBlocked())
+                                                <a
+                                                    href="{{ route('blocked-users.destroy', $user) }}"
+                                                    class="btn btn-secondary btn-sm"
+                                                    data-turbo-method="delete"
+                                                    data-turbo-confirm="{{ __('Are you sure you want to unblock this user?') }}"
+                                                >{{ __('Unblock') }}</a>
+                                            @else
+                                                <a
+                                                    href="{{ route('blocked-users.store', $user) }}"
+                                                    class="btn btn-secondary btn-sm"
+                                                    data-turbo-method="post"
+                                                    data-turbo-confirm="{{ __('Are you sure you want to block this user?') }}"
+                                                >{{ __('Block') }}</a>
+                                            @endif
+                                        @endcan
+
+                                        @can('delete', $user)
+                                            <a
+                                                href="{{ route('users.destroy', $user) }}"
+                                                class="btn btn-error btn-sm"
                                                 data-turbo-method="delete"
-                                                data-turbo-confirm="{{ __('Are you sure you want to unblock this user?') }}"
-                                            >{{ __('Unblock') }}</a>
-                                        @else
-                                            <a
-                                                href="{{ route('blocked-users.store', $user) }}"
-                                                class="btn btn-secondary btn-sm"
-                                                data-turbo-method="post"
-                                                data-turbo-confirm="{{ __('Are you sure you want to block this user?') }}"
-                                            >{{ __('Block') }}</a>
-                                        @endif
-
-                                        <a
-                                            href="{{ route('users.destroy', $user) }}"
-                                            class="btn btn-error btn-sm"
-                                            data-turbo-method="delete"
-                                            data-turbo-confirm="{{ __('Are you sure you want to delete this user?') }}"
-                                        >{{ __('Delete') }}</a>
+                                                data-turbo-confirm="{{ __('Are you sure you want to delete this user?') }}"
+                                            >{{ __('Delete') }}</a>
+                                        @endcan
                                     </div>
                                 </td>
                             </tr>

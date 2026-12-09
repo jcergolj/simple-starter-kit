@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\UserManagement\Controllers;
 
+use App\Enums\RoleEnum;
 use App\Features\UserManagement\Controllers\UserController;
 use App\Features\UserManagement\Requests\UpdateUserRequest;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -123,6 +125,108 @@ class UserControllerTest extends TestCase
         $response->assertOk();
 
         $response->assertSeeText($user->name);
+
+        $response->assertSeeTextInOrder(['Role', $user->name, 'User']);
+    }
+
+    #[Test]
+    public function admin_can_promote_a_user_to_admin(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $user = User::factory()->create();
+
+        $this->actingAs($admin)->put(route('users.update', $user), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => 'admin',
+        ])->assertRedirect(route('users.index'));
+
+        $this->assertSame(RoleEnum::Admin, $user->refresh()->role);
+    }
+
+    #[Test]
+    public function admin_cannot_grant_superadmin(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $user = User::factory()->create();
+
+        $this->actingAs($admin)->put(route('users.update', $user), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => 'superadmin',
+        ])->assertSessionHasErrors('role');
+
+        $this->assertSame(RoleEnum::User, $user->refresh()->role);
+    }
+
+    #[Test]
+    public function superadmin_can_find_and_demote_an_admin(): void
+    {
+        $superadmin = User::factory()->superadmin()->create();
+
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($superadmin)->get(route('users.index'))
+            ->assertOk()
+            ->assertSeeTextInOrder([$admin->name, 'Admin'])
+            ->assertSee(route('users.edit', $admin));
+
+        $this->put(route('users.update', $admin), [
+            'name' => $admin->name,
+            'email' => $admin->email,
+            'role' => 'user',
+        ])->assertRedirect(route('users.index'));
+
+        $this->assertSame(RoleEnum::User, $admin->refresh()->role);
+    }
+
+    #[Test]
+    public function admin_can_send_a_password_reset_link_to_a_user(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $user = User::factory()->create(['pending_email' => 'pending@example.com']);
+
+        $this->actingAs($admin)->get(route('users.edit', $user))
+            ->assertSee(route('users.password-reset-links.store', $user));
+
+        $this->post(route('users.password-reset-links.store', $user), ['email' => $admin->email])
+            ->assertRedirect(route('users.edit', $user))
+            ->assertSessionHasNoErrors();
+
+        Notification::assertSentTo($user, ResetPassword::class);
+
+        Notification::assertNotSentTo($admin, ResetPassword::class);
+
+        $this->post(route('users.password-reset-links.store', $user))
+            ->assertSessionHasErrors('password_reset');
+
+        Notification::assertSentToTimes($user, ResetPassword::class, 1);
+    }
+
+    #[Test]
+    public function only_superadmin_can_send_a_password_reset_link_to_an_admin(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $otherAdmin = User::factory()->admin()->create();
+
+        $superadmin = User::factory()->superadmin()->create();
+
+        $this->actingAs($admin)->post(route('users.password-reset-links.store', $otherAdmin))
+            ->assertForbidden();
+
+        $this->actingAs($superadmin)->post(route('users.password-reset-links.store', $superadmin))
+            ->assertForbidden();
+
+        Notification::assertNothingSent();
+
+        $this->post(route('users.password-reset-links.store', $otherAdmin))
+            ->assertRedirect(route('users.edit', $otherAdmin));
+
+        Notification::assertSentTo($otherAdmin, ResetPassword::class);
     }
 
     #[Test]

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Features\UserManagement\Requests;
 
+use App\Enums\RoleEnum;
 use App\Http\Requests\AppFormRequest;
 use App\Models\User;
 use App\ValueObjects\EmailAddress;
@@ -31,6 +32,7 @@ class UpdateUserRequest extends AppFormRequest
                 Rule::unique(User::class)->ignore($this->route('user')),
                 Rule::unique(User::class, 'pending_email')->ignore($this->route('user')),
             ],
+            'role' => ['sometimes', 'required', Rule::enum(RoleEnum::class)->only($this->user()?->role->assignableRoles() ?? [])],
         ];
     }
 }
