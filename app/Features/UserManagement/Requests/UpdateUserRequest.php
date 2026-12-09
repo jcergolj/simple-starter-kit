@@ -32,7 +32,14 @@ class UpdateUserRequest extends AppFormRequest
                 Rule::unique(User::class)->ignore($this->route('user')),
                 Rule::unique(User::class, 'pending_email')->ignore($this->route('user')),
             ],
-            'role' => ['sometimes', 'required', Rule::enum(RoleEnum::class)->only($this->user()?->role->assignableRoles() ?? [])],
+            'role' => [
+                'sometimes',
+                'required',
+                Rule::enum(RoleEnum::class)
+                    ->only($this->user()
+                        ?->role
+                        ->assignableRoles() ?? []),
+            ],
         ];
     }
 }

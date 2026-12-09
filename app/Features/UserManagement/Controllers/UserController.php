@@ -19,8 +19,9 @@ class UserController extends Controller
 {
     public function index(Request $request): View
     {
-        $users = User::query()
-            ->when(! $request->user()->isSuperadmin(), fn ($query) => $query->where('role', RoleEnum::User))
+        $users = User::when(! $request->user()->isSuperadmin(), function ($query) {
+            return $query->where('role', RoleEnum::User);
+        })
             ->get();
 
         return view('user-management::index', ['users' => $users]);
